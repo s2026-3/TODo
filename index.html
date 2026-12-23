@@ -1,0 +1,1051 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ゆったりToDoリスト</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  overflow-x: hidden;
+  font-family: "Yu Gothic", sans-serif;
+  color: #f1f0f8;
+  background: radial-gradient(ellipse at 50% 30%, #252039 0%, #100f1c 48%, #05050b 100%);
+}
+
+/* 背景の魔法陣 */
+.magic-circle {
+  position: fixed;
+  width: 430px;
+  height: 430px;
+  border-radius: 50%;
+  border: 2px solid rgba(150,115,255,.24);
+  pointer-events: none;
+  z-index: 0;
+  opacity: .48;
+  transition: 1s;
+  background: repeating-conic-gradient(
+    from 0deg,
+    transparent 0deg 9deg,
+    rgba(170,135,255,.38) 9.2deg 9.6deg,
+    transparent 10deg 18deg
+  );
+  box-shadow: 0 0 28px rgba(112,70,255,.16),
+    inset 0 0 38px rgba(112,70,255,.12);
+}
+
+.magic-circle::before,
+.magic-circle::after {
+  content: "";
+  position: absolute;
+  border: 1px solid rgba(185,155,255,.48);
+  border-radius: 50%;
+}
+
+.magic-circle::before { inset: 25px; }
+.magic-circle::after {
+  inset: 68px;
+  border-style: dashed;
+}
+
+.circle-one { top: -175px; left: -175px; }
+.circle-two { top: 22%; right: -205px; width: 510px; height: 510px; }
+.circle-three { bottom: -275px; left: 28%; width: 560px; height: 560px; }
+
+body.summoning .magic-circle {
+  opacity: 1;
+  border-color: rgba(210,180,255,.95);
+  box-shadow: 0 0 40px #8656ff,
+    0 0 100px rgba(130,70,255,.58),
+    inset 0 0 48px rgba(130,70,255,.4);
+  animation: circlePulse 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes circlePulse {
+  to { transform: rotate(18deg) scale(1.07); }
+}
+
+/* メイン画面 */
+.container {
+  position: relative;
+  z-index: 2;
+  width: min(92%, 520px);
+  margin: 55px auto 25px;
+  padding: 30px 25px;
+  border: 1px solid rgba(151,122,255,.4);
+  border-radius: 18px;
+  background: rgba(12,11,24,.9);
+  box-shadow: 0 0 45px rgba(80,48,170,.25),
+    inset 0 0 30px rgba(94,68,150,.08);
+  backdrop-filter: blur(8px);
+}
+
+h1 {
+  text-align: center;
+  margin: 0 0 8px;
+  font-size: 27px;
+  letter-spacing: 3px;
+  color: #e6dcff;
+  text-shadow: 0 0 16px #966aff;
+}
+
+.subtitle {
+  text-align: center;
+  color: #9990b8;
+  font-size: 12px;
+  letter-spacing: 3px;
+  margin-bottom: 28px;
+}
+
+.input-area {
+  display: flex;
+  gap: 9px;
+}
+
+input[type="text"] {
+  flex: 1;
+  min-width: 0;
+  padding: 13px;
+  border-radius: 8px;
+  border: 1px solid #51466f;
+  background: #171526;
+  color: white;
+  font-size: 15px;
+  outline: none;
+}
+
+input[type="text"]:focus {
+  border-color: #a68aff;
+  box-shadow: 0 0 12px rgba(150,110,255,.35);
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  border-radius: 8px;
+  color: white;
+  font-weight: bold;
+  transition: .2s;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid #d2c1ff;
+  outline-offset: 3px;
+}
+
+.add-button {
+  padding: 0 20px;
+  background: linear-gradient(135deg,#7651d9,#49318d);
+  box-shadow: 0 0 15px rgba(126,82,255,.3);
+}
+
+.add-button:hover {
+  filter: brightness(1.25);
+  transform: translateY(-1px);
+}
+
+.counter {
+  text-align: right;
+  color: #aaa2c5;
+  font-size: 12px;
+  margin: 17px 2px 10px;
+}
+
+ul { list-style: none; padding: 0; margin: 0; }
+
+li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 11px;
+  margin-bottom: 9px;
+  border: 1px solid #302b43;
+  border-radius: 9px;
+  background: rgba(35,31,53,.8);
+  overflow-wrap: anywhere;
+}
+
+li input {
+  accent-color: #9c7aff;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.task-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+}
+
+.completed .task-text {
+  color: #777187;
+  text-decoration: line-through;
+}
+
+.delete-button {
+  padding: 7px 10px;
+  background: #592d42;
+  font-size: 12px;
+}
+
+.delete-button:hover { background: #923c5b; }
+
+.empty {
+  text-align: center;
+  color: #77718c;
+  padding: 25px 0;
+  font-size: 13px;
+}
+
+/* 魔物召喚エリア */
+.summon-area {
+  position: relative;
+  z-index: 2;
+  width: min(92%, 520px);
+  margin: 28px auto 60px;
+  text-align: center;
+  min-height: 360px;
+}
+
+.summon-title {
+  color: #b7a3ef;
+  font-size: 12px;
+  letter-spacing: 4px;
+  margin-bottom: 10px;
+}
+
+.summon-message {
+  color: #827a9e;
+  font-size: 12px;
+  min-height: 20px;
+}
+
+.monster-box {
+  position: relative;
+  display: none;
+  width: 100%;
+  max-width: 440px;
+  min-height: 320px;
+  margin: 10px auto;
+  overflow: hidden;
+  border: 1px solid rgba(142,111,255,.38);
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse at 50% 55%,rgba(107,53,180,.3),transparent 68%),
+    linear-gradient(180deg,#11101d,#080811);
+  box-shadow: 0 0 30px rgba(111,67,255,.25),
+    inset 0 0 35px rgba(100,65,190,.12);
+}
+
+.monster-box.show {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  animation: monsterAppear .8s ease-out both;
+}
+
+@keyframes monsterAppear {
+  0% {
+    opacity: 0;
+    transform: scale(.72) translateY(35px);
+    filter: brightness(3) blur(7px);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.035) translateY(-4px);
+    filter: brightness(1.5) blur(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: brightness(1);
+  }
+}
+
+.monster-glow {
+  position: absolute;
+  width: 260px;
+  height: 260px;
+  left: 50%;
+  top: 48%;
+  transform: translate(-50%,-50%);
+  border-radius: 50%;
+  background: radial-gradient(circle,rgba(148,80,255,.42),transparent 68%);
+  filter: blur(13px);
+  pointer-events: none;
+}
+
+.monster-art {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 250px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.monster-art svg {
+  width: 88%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0 12px rgba(130,91,255,.3));
+}
+
+.monster-name {
+  position: relative;
+  z-index: 3;
+  color: #e3d7ff;
+  font-size: 19px;
+  letter-spacing: 4px;
+  text-shadow: 0 0 12px #9a6cff;
+  margin-top: -2px;
+}
+
+.monster-rank {
+  position: relative;
+  z-index: 3;
+  color: #b18dff;
+  font-size: 10px;
+  letter-spacing: 4px;
+  margin-top: 5px;
+  padding-bottom: 12px;
+}
+
+.monster-box.king {
+  border-color: #d3a65c;
+  box-shadow: 0 0 38px rgba(255,172,53,.38),
+    inset 0 0 45px rgba(255,150,35,.14);
+}
+
+.monster-box.king .monster-name {
+  color: #ffe0a0;
+  text-shadow: 0 0 15px #ff9c37;
+}
+
+/* 召喚時の光 */
+.flash {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  opacity: 0;
+  background: white;
+}
+
+.flash.active { animation: flashEffect .55s ease-out; }
+
+@keyframes flashEffect {
+  0% { opacity: .65; }
+  100% { opacity: 0; }
+}
+
+/* 粒子 */
+.particle {
+  position: fixed;
+  z-index: 8;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #c8aaff;
+  box-shadow: 0 0 10px 3px #9563ff;
+  pointer-events: none;
+  animation: particleMove 1.5s ease-out forwards;
+}
+
+@keyframes particleMove {
+  from { opacity: 1; transform: translate(0,0) scale(1); }
+  to { opacity: 0; transform: translate(var(--dx),var(--dy)) scale(0); }
+}
+
+/* 魔王襲撃演出 */
+body.under-attack {
+  animation: screenShake .48s linear;
+}
+
+@keyframes screenShake {
+  0%,100% { transform: translate(0,0); }
+  15% { transform: translate(-7px,3px); }
+  30% { transform: translate(7px,-3px); }
+  45% { transform: translate(-5px,-2px); }
+  60% { transform: translate(5px,2px); }
+  75% { transform: translate(-2px,1px); }
+}
+
+.attack-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 48%,rgba(160,20,24,.48),rgba(12,3,10,.9) 68%);
+}
+
+.attack-overlay.active {
+  display: flex;
+  animation: attackBackdrop 1.35s ease-out both;
+}
+
+@keyframes attackBackdrop {
+  0% { opacity: 0; }
+  12% { opacity: 1; }
+  75% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.attack-overlay::before,
+.attack-overlay::after {
+  content: "";
+  position: absolute;
+  width: 150vmax;
+  height: 3px;
+  background: linear-gradient(90deg,transparent,#ff453e,#ffd0a0,#ff453e,transparent);
+  box-shadow: 0 0 18px #ff342d;
+  opacity: 0;
+}
+
+.attack-overlay::before {
+  transform: rotate(28deg);
+  animation: slashOne .75s .12s ease-out both;
+}
+
+.attack-overlay::after {
+  transform: rotate(-28deg);
+  animation: slashTwo .75s .25s ease-out both;
+}
+
+@keyframes slashOne {
+  0% { opacity: 0; transform: rotate(28deg) scaleX(.05); }
+  35% { opacity: 1; transform: rotate(28deg) scaleX(1); }
+  100% { opacity: 0; transform: rotate(28deg) scaleX(1.15); }
+}
+
+@keyframes slashTwo {
+  0% { opacity: 0; transform: rotate(-28deg) scaleX(.05); }
+  35% { opacity: .9; transform: rotate(-28deg) scaleX(1); }
+  100% { opacity: 0; transform: rotate(-28deg) scaleX(1.15); }
+}
+
+.attack-image {
+  position: relative;
+  z-index: 2;
+  width: min(72vw,430px);
+  max-height: 62vh;
+  object-fit: contain;
+  filter: drop-shadow(0 0 22px rgba(255,75,45,.85));
+  animation: demonLunge 1.15s cubic-bezier(.15,.75,.2,1) both;
+}
+
+@keyframes demonLunge {
+  0% { opacity: 0; transform: translateY(65vh) scale(.12) rotate(-12deg); }
+  28% { opacity: 1; transform: translateY(8vh) scale(.72) rotate(5deg); }
+  58% { opacity: 1; transform: translateY(0) scale(1.18) rotate(-2deg); }
+  78% { opacity: 1; transform: translateY(-2vh) scale(1.28); }
+  100% { opacity: 0; transform: translateY(-8vh) scale(1.45); }
+}
+
+.attack-message {
+  position: relative;
+  z-index: 3;
+  margin-top: 12px;
+  color: #ffe0c5;
+  font-size: clamp(18px,4vw,28px);
+  font-weight: 900;
+  letter-spacing: .2em;
+  text-shadow: 0 0 10px #ff392d, 0 0 28px #ff7b36;
+  animation: messageFlash 1.15s ease-out both;
+}
+
+@keyframes messageFlash {
+  0%,100% { opacity: 0; transform: scale(.7); }
+  25%,70% { opacity: 1; transform: scale(1); }
+}
+
+/* スマートフォン対応 */
+@media (max-width:480px) {
+  .container { margin-top: 28px; padding: 24px 16px; }
+  h1 { font-size: 22px; }
+  .magic-circle { width: 300px; height: 300px; }
+  .monster-box { min-height: 290px; }
+  .monster-art { height: 220px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.under-attack { animation: none; }
+  .attack-overlay.active,
+  .attack-image,
+  .attack-message,
+  .attack-overlay::before,
+  .attack-overlay::after {
+    animation-duration: .01ms !important;
+  }
+  *,*::before,*::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="magic-circle circle-one"></div>
+<div class="magic-circle circle-two"></div>
+<div class="magic-circle circle-three"></div>
+
+<div class="flash" id="flash"></div>
+
+<!-- 魔王の襲撃画面 -->
+<div class="attack-overlay" id="attackOverlay" aria-hidden="true">
+  <div class="attack-monster" id="attackMonster"></div>
+  <div class="attack-message">THE DEMON KING ATTACKS!</div>
+</div>
+
+<main>
+  <section class="container">
+    <h1>ゆったりToDoリスト</h1>
+    <div class="subtitle">YOUR DAILY QUEST</div>
+
+    <div class="input-area">
+      <input type="text" id="taskInput"
+        placeholder="今日のやることを入力" aria-label="やること">
+      <button class="add-button" id="addButton">追加</button>
+    </div>
+
+    <div class="counter" id="counter"></div>
+    <ul id="taskList"></ul>
+    <div class="empty" id="emptyMessage">まだクエストがありません</div>
+  </section>
+
+  <section class="summon-area">
+    <div class="summon-title">SUMMONING GATE</div>
+    <div class="summon-message" id="summonMessage">
+      クエストを追加すると魔物が召喚される……
+    </div>
+
+    <div class="monster-box" id="monsterBox" aria-live="polite">
+      <div class="monster-glow"></div>
+      <div class="monster-art" id="monsterArt"></div>
+      <div class="monster-name" id="monsterName"></div>
+      <div class="monster-rank" id="monsterRank"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const taskInput = document.getElementById("taskInput");
+const addButton = document.getElementById("addButton");
+const taskList = document.getElementById("taskList");
+const counter = document.getElementById("counter");
+const emptyMessage = document.getElementById("emptyMessage");
+
+const monsterBox = document.getElementById("monsterBox");
+const monsterArt = document.getElementById("monsterArt");
+const monsterName = document.getElementById("monsterName");
+const monsterRank = document.getElementById("monsterRank");
+const summonMessage = document.getElementById("summonMessage");
+
+const flash = document.getElementById("flash");
+const attackOverlay = document.getElementById("attackOverlay");
+const attackMonster = document.getElementById("attackMonster");
+
+let todos = [];
+let attackTimer;
+
+/* 魔物のデザイン */
+const monsters = [
+{
+  name: "ヴォイド・ドラゴン",
+  rank: "ANCIENT DRAGON",
+  king: false,
+  svg: `
+  <svg viewBox="0 0 420 250" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="dragonBody" x1="0" y1="0" x2="1" y2="1">
+        <stop stop-color="#77718c"/>
+        <stop offset=".3" stop-color="#292438"/>
+        <stop offset=".7" stop-color="#11101b"/>
+        <stop offset="1" stop-color="#05050a"/>
+      </linearGradient>
+      <linearGradient id="dragonWing" x1="0" y1="0" x2="1" y2="1">
+        <stop stop-color="#55416f"/>
+        <stop offset=".5" stop-color="#1c172b"/>
+        <stop offset="1" stop-color="#08070d"/>
+      </linearGradient>
+      <linearGradient id="dragonHorn" x1="0" y1="0" x2="1" y2="1">
+        <stop stop-color="#e0d5ff"/>
+        <stop offset="1" stop-color="#52476e"/>
+      </linearGradient>
+    </defs>
+
+    <ellipse cx="210" cy="222" rx="130" ry="12" fill="#7043b9" opacity=".25"/>
+
+    <path d="M190 112 L78 26 L112 92 L35 65 L93 146 L153 165 Z"
+      fill="url(#dragonWing)" stroke="#77608f" stroke-width="3"/>
+    <path d="M225 112 L345 25 L311 91 L390 63 L329 148 L262 166 Z"
+      fill="url(#dragonWing)" stroke="#77608f" stroke-width="3"/>
+
+    <path d="M190 112 L112 92 L151 153 M225 112 L311 91 L270 153"
+      fill="none" stroke="#a18bb8" stroke-width="2" opacity=".6"/>
+
+    <path d="M223 163 Q310 190 360 154 Q341 198 285 195 L250 184"
+      fill="none" stroke="#292438" stroke-width="19" stroke-linecap="round"/>
+    <path d="M354 156 L389 137 L378 172 Z" fill="#5b4a75"/>
+
+    <path d="M163 101 Q210 75 253 105 L274 170 Q222 213 156 169 Z"
+      fill="url(#dragonBody)" stroke="#8c7b9e" stroke-width="2"/>
+
+    <path d="M180 128 L204 139 L187 151 L213 163 L196 177
+      M218 126 L241 139 L224 153 L249 164"
+      fill="none" stroke="#a49ab1" stroke-width="3" opacity=".45"/>
+
+    <path d="M185 119 Q166 82 185 59 L235 56 Q255 83 238 125 Z"
+      fill="url(#dragonBody)" stroke="#7d708e" stroke-width="2"/>
+
+    <path d="M169 65 L184 34 L202 53 L220 26 L235 53 L260 44 L251 79 L230 103 L183 91 Z"
+      fill="url(#dragonBody)" stroke="#9a8aaa" stroke-width="2"/>
+
+    <path d="M185 48 L157 5 L191 35 Z" fill="url(#dragonHorn)"/>
+    <path d="M235 48 L267 4 L249 57 Z" fill="url(#dragonHorn)"/>
+
+    <path d="M181 65 L204 60 L197 72 Z" fill="#d8aaff"/>
+    <path d="M225 60 L249 65 L232 73 Z" fill="#d8aaff"/>
+
+    <path d="M195 86 L203 103 L210 87 L220 104 L229 84"
+      fill="#ded8e8" stroke="#fff" stroke-width="1"/>
+
+    <path d="M174 155 L145 193 L166 203 L187 177
+      M245 155 L273 193 L250 203 L230 177"
+      fill="none" stroke="#292438" stroke-width="17" stroke-linecap="round"/>
+
+    <path d="M145 193 L133 210 M166 203 L160 218
+      M273 193 L286 210 M250 203 L255 218"
+      stroke="#c0b5d0" stroke-width="4" stroke-linecap="round"/>
+
+    <path d="M183 105 L170 83 L199 98 L207 70 L219 99
+      L239 76 L239 112"
+      fill="#5d4a79" stroke="#a99bb8" stroke-width="2"/>
+  </svg>`
+},
+{
+  name: "アビス・ビースト",
+  rank: "ABYSSAL PREDATOR",
+  king: false,
+  svg: `
+  <svg viewBox="0 0 420 250" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="beastBody" x1="0" y1="0" x2="1" y2="1">
+        <stop stop-color="#687d83"/>
+        <stop offset=".35" stop-color="#26343a"/>
+        <stop offset=".75" stop-color="#11191e"/>
+        <stop offset="1" stop-color="#05090d"/>
+      </linearGradient>
+    </defs>
+
+    <ellipse cx="210" cy="220" rx="130" ry="12" fill="#27b7c7" opacity=".2"/>
+
+    <path d="M110 119 L77 48 L132 96 L143 29 L175 94
+      L204 23 L226 91 L267 34 L269 104 L326 57 L291 130"
+      fill="#25373e" stroke="#748b91" stroke-width="3"/>
+
+    <path d="M150 155 L120 204 L155 210 L179 174
+      M260 155 L293 204 L260 210 L238 174"
+      fill="url(#beastBody)" stroke="#72848a" stroke-width="3"/>
+
+    <path d="M104 113 Q177 75 280 108 L314 157
+      Q257 207 136 178 Z"
+      fill="url(#beastBody)" stroke="#72848a" stroke-width="3"/>
+
+    <path d="M254 115 Q274 73 323 83 L357 133
+      L315 169 L267 156 Z"
+      fill="url(#beastBody)" stroke="#82969b" stroke-width="3"/>
+
+    <path d="M291 91 L308 51 L331 74 L352 43
+      L358 85 L389 103 L367 147 L322 145 L297 123 Z"
+      fill="url(#beastBody)" stroke="#a1afb2" stroke-width="3"/>
+
+    <path d="M310 126 L370 126 L350 159 L322 150 Z"
+      fill="#080e12" stroke="#71868c" stroke-width="2"/>
+
+    <path d="M326 91 L348 88 L338 101 Z" fill="#55e9f3"/>
+    <path d="M329 126 L339 143 L345 125 L355 141 L361 124"
+      fill="#d8e5e6"/>
+
+    <path d="M154 157 L139 202 L166 209 L185 170
+      M229 159 L247 202 L276 205 L261 158"
+      fill="none" stroke="#26353b" stroke-width="23" stroke-linecap="round"/>
+
+    <path d="M139 202 L127 221 M166 209 L163 224
+      M247 202 L246 224 M276 205 L291 220"
+      stroke="#b1c5c8" stroke-width="5" stroke-linecap="round"/>
+
+    <path d="M130 128 L153 115 L169 133 L148 147 Z
+      M174 117 L197 106 L212 128 L191 143 Z
+      M217 119 L240 110 L252 133 L231 148 Z"
+      fill="#53676e" stroke="#a1b0b3" stroke-width="1.5"/>
+  </svg>`
+},
+{
+  name: "インフェルノ・ナイト",
+  rank: "INFERNAL KNIGHT",
+  king: false,
+  svg: `
+  <svg viewBox="0 0 420 250" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="knightArmor" x1="0" y1="0" x2="1" y2="1">
+        <stop stop-color="#9a786a"/>
+        <stop offset=".3" stop-color="#373039"/>
+        <stop offset=".7" stop-color="#17151d"/>
+        <stop offset="1" stop-color="#07070b"/>
+      </linearGradient>
+      <linearGradient id="knightFire" x1="0" y1="1" x2="0" y2="0">
+        <stop stop-color="#ff3d13"/>
+        <stop offset="1" stop-color="#ffdb79"/>
+      </linearGradient>
+    </defs>
+
+    <ellipse cx="210" cy="224" rx="100" ry="12" fill="#ff572b" opacity=".22"/>
+
+    <path d="M170 89 L115 129 L83 215 L167 187
+      L210 210 L256 187 L338 215 L300 124 L248 89 Z"
+      fill="#24151b" stroke="#74413b" stroke-width="3"/>
+
+    <path d="M155 91 L104 93 L77 129 L130 147 L174 120 Z"
+      fill="url(#knightArmor)" stroke="#b08a75" stroke-width="3"/>
+    <path d="M263 91 L316 93 L344 129 L291 147 L247 120 Z"
+      fill="url(#knightArmor)" stroke="#b08a75" stroke-width="3"/>
+
+    <path d="M167 83 L253 83 L279 165 L210 202 L141 165 Z"
+      fill="url(#knightArmor)" stroke="#b59a89" stroke-width="3"/>
+
+    <path d="M210 105 L229 139 L210 171 L191 139 Z"
+      fill="#381c22" stroke="#ff7540" stroke-width="3"/>
+    <path d="M210 116 L219 139 L210 158 L201 139 Z"
+      fill="url(#knightFire)"/>
+
+    <path d="M137 119 L115 169 L135 185 L168 139
+      M283 119 L305 169 L285 185 L252 139"
+      fill="none" stroke="#29242c" stroke-width="22" stroke-linecap="round"/>
+
+    <path d="M174 58 L183 29 L210 42 L237 29 L246 58
+      L234 93 L186 93 Z"
+      fill="url(#knightArmor)" stroke="#c4a28b" stroke-width="3"/>
+
+    <path d="M181 52 L145 9 L191 31 Z
+      M239 52 L276 9 L230 31 Z"
+      fill="#8c7770" stroke="#d1b5a0" stroke-width="2"/>
+
+    <path d="M184 68 L205 66 L196 76 Z
+      M215 66 L236 68 L224 76 Z"
+      fill="#ff6a35"/>
+
+    <path d="M158 164 L262 164 L246 194 L210 208 L174 194 Z"
+      fill="#17141a" stroke="#9b8174" stroke-width="3"/>
+
+    <path d="M311 63 L330 48 L341 56 L327 75
+      L367 185 L351 195 L306 83 Z"
+      fill="#b8c3cb" stroke="#f3d6b6" stroke-width="2"/>
+    <path d="M327 75 L341 56 L367 185 L351 195 Z"
+      fill="#667783"/>
+    <path d="M302 81 L340 67" stroke="#d9a46c" stroke-width="7"/>
+  </svg>`
+},
+{
+  name: "魔王ゼルガ",
+  rank: "THE DEMON KING",
+  king: true,
+  svg: `
+  <svg viewBox="0 0 420 250" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="kingArmor" x1="0" y1="0" x2="1" y2="1">
+        <stop stop-color="#d1b18a"/>
+        <stop offset=".2" stop-color="#55404a"/>
+        <stop offset=".6" stop-color="#211522"/>
+        <stop offset="1" stop-color="#08070c"/>
+      </linearGradient>
+      <linearGradient id="kingCape" x1="0" y1="0" x2="1" y2="1">
+        <stop stop-color="#713044"/>
+        <stop offset="1" stop-color="#120911"/>
+      </linearGradient>
+      <linearGradient id="kingGold" x1="0" y1="0" x2="1" y2="1">
+        <stop stop-color="#fff0ae"/>
+        <stop offset=".5" stop-color="#b67b37"/>
+        <stop offset="1" stop-color="#59331e"/>
+      </linearGradient>
+    </defs>
+
+    <ellipse cx="210" cy="224" rx="145" ry="12" fill="#ffad43" opacity=".28"/>
+
+    <path d="M163 80 L92 112 L55 218 L173 188
+      L210 211 L248 188 L365 218 L328 112 L257 80 Z"
+      fill="url(#kingCape)" stroke="#a65c54" stroke-width="3"/>
+
+    <path d="M180 58 L116 3 L173 40 L184 9 L210 39
+      L237 8 L247 41 L305 2 L240 64 Z"
+      fill="url(#kingGold)" stroke="#ffe0a0" stroke-width="3"/>
+
+    <path d="M158 83 L102 88 L73 130 L132 150 L176 117 Z"
+      fill="url(#kingArmor)" stroke="#d1a66e" stroke-width="3"/>
+    <path d="M262 83 L318 88 L347 130 L288 150 L244 117 Z"
+      fill="url(#kingArmor)" stroke="#d1a66e" stroke-width="3"/>
+
+    <path d="M164 76 L256 76 L283 169 L210 204 L137 169 Z"
+      fill="url(#kingArmor)" stroke="#d2b084" stroke-width="3"/>
+
+    <path d="M210 100 L237 140 L210 177 L183 140 Z"
+      fill="#4d172c" stroke="#f2c16e" stroke-width="3"/>
+    <path d="M210 111 L227 140 L210 164 L193 140 Z"
+      fill="#ff9d42" stroke="#ffe1a0" stroke-width="2"/>
+
+    <path d="M134 121 L104 177 L130 194 L169 141
+      M286 121 L316 177 L290 194 L251 141"
+      fill="none" stroke="#2b1e29" stroke-width="25" stroke-linecap="round"/>
+
+    <path d="M174 51 L185 31 L210 42 L235 31 L246 51
+      L237 92 L183 92 Z"
+      fill="url(#kingArmor)" stroke="#e4c59b" stroke-width="3"/>
+
+    <path d="M184 58 L210 49 L236 58 L230 83 L210 96 L190 83 Z"
+      fill="#17101a" stroke="#a17d6b" stroke-width="2"/>
+
+    <path d="M184 65 L207 62 L196 77 Z
+      M213 62 L236 65 L224 77 Z"
+      fill="#ff3e32"/>
+
+    <path d="M157 164 L263 164 L245 197 L210 211 L175 197 Z"
+      fill="#17101a" stroke="#c59b6c" stroke-width="3"/>
+
+    <path d="M210 42 L210 9 M150 96 L169 110
+      M270 96 L251 110"
+      stroke="#ffe1a0" stroke-width="3" opacity=".8"/>
+
+    <path d="M315 70 L337 46 L349 57 L333 83
+      L371 187 L354 199 L309 88 Z"
+      fill="url(#kingGold)" stroke="#fff0c4" stroke-width="2"/>
+    <path d="M303 87 L346 69" stroke="#e9b76d" stroke-width="8"/>
+  </svg>`
+}
+];
+
+/* 保存データ読み込み */
+try {
+  const saved = JSON.parse(localStorage.getItem("darkFantasyTodos"));
+
+  if (Array.isArray(saved)) {
+    todos = saved.filter(item =>
+      item &&
+      typeof item.text === "string" &&
+      typeof item.completed === "boolean"
+    );
+  }
+} catch (error) {
+  todos = [];
+}
+
+/* 保存 */
+function saveTodos() {
+  try {
+    localStorage.setItem("darkFantasyTodos", JSON.stringify(todos));
+  } catch (error) {
+    console.warn("保存できませんでした", error);
+  }
+}
+
+/* ToDo一覧 */
+function displayTodos() {
+  taskList.replaceChildren();
+
+  todos.forEach((todo, index) => {
+    const li = document.createElement("li");
+
+    if (todo.completed) {
+      li.classList.add("completed");
+    }
+
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = todo.completed;
+    checkbox.setAttribute("aria-label", "完了にする");
+
+    checkbox.addEventListener("change", () => {
+      const newlyCompleted =
+        checkbox.checked && !todos[index].completed;
+
+      todos[index].completed = checkbox.checked;
+
+      saveTodos();
+      displayTodos();
+
+      if (newlyCompleted) {
+        attackDemonKing();
+      }
+    });
+
+    const text = document.createElement("span");
+    text.className = "task-text";
+    text.textContent = todo.text;
+
+    const deleteButton = document.createElement("button");
+    deleteButton.className = "delete-button";
+    deleteButton.textContent = "削除";
+    deleteButton.setAttribute("aria-label", todo.text + "を削除");
+
+    deleteButton.addEventListener("click", () => {
+      todos.splice(index, 1);
+      saveTodos();
+      displayTodos();
+    });
+
+    li.append(checkbox, text, deleteButton);
+    taskList.appendChild(li);
+  });
+
+  const remaining = todos.filter(todo => !todo.completed).length;
+
+  counter.textContent =
+    `残り ${remaining} 件 / 全 ${todos.length} 件`;
+
+  emptyMessage.style.display =
+    todos.length === 0 ? "block" : "none";
+}
+
+/* 魔法陣と粒子 */
+function activateMagic(isKing) {
+  document.body.classList.add("summoning");
+
+  flash.classList.remove("active");
+  void flash.offsetWidth;
+  flash.classList.add("active");
+
+  const particleCount = isKing ? 75 : 45;
+
+  for (let i = 0; i < particleCount; i++) {
+    const particle = document.createElement("div");
+    particle.className = "particle";
+
+    particle.style.left = Math.random() * window.innerWidth + "px";
+    particle.style.top = Math.random() * window.innerHeight + "px";
+
+    particle.style.setProperty(
+      "--dx",
+      (Math.random() - 0.5) * 300 + "px"
+    );
+
+    particle.style.setProperty(
+      "--dy",
+      (Math.random() - 0.5) * 300 + "px"
+    );
+
+    document.body.appendChild(particle);
+
+    setTimeout(() => particle.remove(), 1600);
+  }
+
+  setTimeout(() => {
+    document.body.classList.remove("summoning");
+  }, 1800);
+}
+
+/* 魔物召喚 */
+function summonMonster() {
+  const index = Math.floor(Math.random() * monsters.length);
+  const monster = monsters[index];
+
+  monsterBox.classList.remove("show", "king");
+  void monsterBox.offsetWidth;
+
+  monsterArt.innerHTML = monster.svg;
+  monsterName.textContent = monster.name;
+  monsterRank.textContent = monster.rank;
+
+  if (monster.king) {
+    monsterBox.classList.add("king");
+    summonMessage.textContent = "WARNING... DEMON KING HAS AWAKENED";
+  } else {
+    summonMessage.textContent = "A NEW CREATURE HAS BEEN SUMMONED";
+  }
+
+  monsterBox.classList.add("show");
+  activateMagic(monster.king);
+}
+
+/* 魔王の襲撃 */
+function attackDemonKing() {
+  const demonKing = monsters.find(monster => monster.king);
+
+  if (!demonKing) return;
+
+  clearTimeout(attackTimer);
+
+  attackOverlay.classList.remove("active");
+  document.body.classList.remove("under-attack");
+
+  void attackOverlay.offsetWidth;
+
+  attackMonster.innerHTML = demonKing.svg;
+
+  const svg = attackMonster.querySelector("svg");
+  svg.setAttribute("class", "attack-image");
+  svg.setAttribute("viewBox", "0 0 420 250");
+
+  attackOverlay.classList.add("active");
+  document.body.classList.add("under-attack");
+
+  summonMessage.textContent = "THE DEMON KING IS ANGRY...";
+
+  attackTimer = setTimeout(() => {
+    attackOverlay.classList.remove("active");
+    document.body.classList.remove("under-attack");
+  }, 1400);
+}
+
+/* タスク追加 */
+function addTask() {
+  const text = taskInput.value.trim();
+
+  if (!text) {
+    taskInput.focus();
+    return;
+  }
+
+  todos.push({
+    text: text,
+    completed: false
+  });
+
+  saveTodos();
+  displayTodos();
+
+  taskInput.value = "";
+  taskInput.focus();
+
+  summonMonster();
+}
+
+/* ボタン */
+addButton.addEventListener("click", addTask);
+
+/* Enterキー */
+taskInput.addEventListener("keydown", event => {
+  if (event.key === "Enter") {
+    addTask();
+  }
+});
+
+/* 初期表示 */
+displayTodos();
+</script>
+
+</body>
+</html>
